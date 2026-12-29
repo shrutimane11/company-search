@@ -1,0 +1,52 @@
+:root {
+  --espresso-earth: #3B1E03;
+  --olive-grove: #7C8149;
+  --golden-honey: #BF8414;
+  --lemon-cream: #F3DC99;
+  --warm-linen: #E1D5BF;
+  --light-cream: #FBF7EC;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--light-cream);
+  color: var(--espresso-earth);
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.5;
+}
+
+.masthead {
+  padding: 1.5rem 1.25rem 1rem;
+  border-bottom: 1px solid var(--golden-honey);
+}
+
+.masthead h1 {
+  margin: 0 0 0.25rem;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.demo-label {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.875rem;
+  color: var(--espresso-earth);
+}
+
+#app {
+  padding: 1.25rem;
+}
+
+.status {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 0.9375rem;
+}

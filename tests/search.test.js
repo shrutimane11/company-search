@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parseCompanies } from "../src/data.js";
-import { search, editDistance } from "../src/search.js";
+import { search, editDistance, suggestClose } from "../src/search.js";
 
 const csv = readFileSync(new URL("../data/companies.csv", import.meta.url), "utf8");
 const { companies, problems } = parseCompanies(csv);
@@ -10,11 +10,11 @@ const { companies, problems } = parseCompanies(csv);
 const numbers = (results) => results.map((result) => result.company.companyNumber);
 
 const KAVERIYA_TRADING = [
-  "U34950MH2019PTC101370",
   "U36548UP1993PTC155348",
+  "U80190KA2024PTC165760",
+  "U34950MH2019PTC101370",
   "U50182KA1985PTC129592",
   "U66002MH2011PTC161650",
-  "U80190KA2024PTC165760",
   "U63583TN2003PTC100274",
 ];
 
@@ -154,7 +154,7 @@ test("a misspelt ending ranks the company with the same ending style higher", ()
   assert.equal(limited[2].score, 900);
 
   const privateLimited = search(companies, "Udayan Healthcare Prvate Limited");
-  assert.equal(privateLimited[0].company.companyNumber, "U31713TG2013PTC153841");
+  assert.equal(privateLimited[0].company.companyNumber, "U77644KL2022PTC152334");
   assert.equal(privateLimited[0].company.name, "Udayan Healthcare Private Limited");
   assert.equal(privateLimited[0].score, 910);
   assert.equal(privateLimited[2].company.name, "Udayan Healthcare Limited");
@@ -173,8 +173,8 @@ test("an exact Limited ending ranks above Private Limited", () => {
   assert.deepEqual(numbers(results).slice(0, 4), [
     "U36867UP2001PLC136990",
     "U42279DL2015PLC104384",
-    "U31713TG2013PTC153841",
     "U77644KL2022PTC152334",
+    "U31713TG2013PTC153841",
   ]);
   assert.equal(results[0].company.name, "Udayan Healthcare Limited");
   assert.equal(results[2].company.name, "Udayan Healthcare Private Limited");
@@ -188,8 +188,8 @@ test("an exact Private Limited ending ranks above Limited", () => {
   const results = search(companies, "Udayan Healthcare Private Limited");
 
   assert.deepEqual(numbers(results).slice(0, 4), [
-    "U31713TG2013PTC153841",
     "U77644KL2022PTC152334",
+    "U31713TG2013PTC153841",
     "U36867UP2001PLC136990",
     "U42279DL2015PLC104384",
   ]);
@@ -231,4 +231,34 @@ test("identical names are ordered by company number every time", () => {
     "U92391RJ2004PTC176994",
   ]);
   assert.deepEqual(numbers(first), numbers(second));
+});
+
+test("equal scores put Active companies first, then order by company number", () => {
+  const results = search(companies, "Sahyadriya Healthcare Private Limited");
+
+  assert.deepEqual(numbers(results), [
+    "U77904TG2017PTC148772",
+    "U17981RJ2009PTC100822",
+    "U29020RJ1998PTC111234",
+  ]);
+  assert.equal(results[0].company.status, "Active");
+  assert.equal(results[0].score, 920);
+  assert.equal(results[1].score, 920);
+  assert.equal(results[2].score, 920);
+});
+
+test("close names work when the first word is misspelt beyond direct matching", () => {
+  assert.deepEqual(search(companies, "Kvvriya Tradng"), []);
+
+  const suggestions = suggestClose(companies, "Kvvriya Tradng");
+  assert.equal(suggestions.length, 5);
+  assert.equal(
+    suggestions.every((company) => company.name.startsWith("Kaveriya Trading")),
+    true,
+  );
+});
+
+test("close names finds nothing for gibberish", () => {
+  assert.deepEqual(suggestClose(companies, "zzzzqqq"), []);
+  assert.deepEqual(suggestClose(companies, "Private Limited"), []);
 });

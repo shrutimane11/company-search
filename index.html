@@ -4,16 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Company Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <header class="masthead">
-    <h1>Company Search</h1>
-    <p class="demo-label">Demo: 600 made-up companies. Not real MCA data.</p>
+    <div class="masthead-panel">
+      <h1>Company Search</h1>
+      <p class="demo-label">Demo: 600 made-up companies. Not real MCA data.</p>
+    </div>
   </header>
+  <div class="band" aria-hidden="true">
+    <span>Name ✦ Old name ✦ Company number ✦ Name ✦ Old name ✦ Company number ✦ Name ✦ Old name ✦ Company number ✦ Name ✦ Old name ✦ Company number ✦ Name ✦ Old name ✦ Company number ✦</span>
+  </div>
   <main id="app">
-    <p id="status" class="status" role="status" aria-live="polite">Loading companies…</p>
+    <section class="search-panel" aria-label="Search companies">
+      <form id="search-form" role="search">
+        <label for="query">Company name, old name or company number</label>
+        <input id="query" name="q" type="search" maxlength="150" autocomplete="off" spellcheck="false" placeholder="e.g. Kaveriya Trading">
+        <div class="filters">
+          <div class="field">
+            <label for="state">State</label>
+            <select id="state" name="state"></select>
+          </div>
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status" name="status"></select>
+          </div>
+          <button type="button" id="clear" class="clear-button">Clear</button>
+        </div>
+      </form>
+    </section>
+    <p id="data-warning" class="data-warning" hidden></p>
+    <p id="summary" class="summary" role="status" aria-live="polite"></p>
+    <section id="examples" class="examples" aria-label="Example searches" hidden></section>
+    <section id="no-match" class="no-match" aria-label="No matches" hidden></section>
+    <ul id="results" class="results"></ul>
+    <button type="button" id="show-more" class="show-more" hidden>Show more</button>
   </main>
+  <footer class="site-footer" aria-hidden="true"></footer>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

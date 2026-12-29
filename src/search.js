@@ -1,6 +1,6 @@
 import { normalizeName, normalizeNumber } from "./normalize.js";
 
-const MAX_QUERY_LENGTH = 100;
+const MAX_QUERY_LENGTH = 150;
 
 const TIERS = {
   numberExact: 1000,
@@ -263,8 +263,68 @@ function pickBetter(current, candidate) {
 function sortResults(results) {
   return results.sort((a, b) => {
     if (b.score !== a.score) return b.score - a.score;
+    const aActive = a.company.status === "Active";
+    const bActive = b.company.status === "Active";
+    if (aActive !== bActive) return aActive ? -1 : 1;
     if (a.company.companyNumber < b.company.companyNumber) return -1;
     if (a.company.companyNumber > b.company.companyNumber) return 1;
     return 0;
   });
+}
+
+export function matchesFilters(company, filters = {}) {
+  const { state = "", status = "" } = filters;
+  if (state && company.state !== state) return false;
+  if (status && company.status !== status) return false;
+  return true;
+}
+
+export function filterCompanies(companies, filters = {}) {
+  return companies.filter((company) => matchesFilters(company, filters));
+}
+
+export function suggestClose(companies, rawQuery, limit = 5) {
+  const raw = String(rawQuery ?? "").trim().slice(0, MAX_QUERY_LENGTH);
+  if (raw === "") return [];
+
+  const normalized = normalizeName(raw);
+  const { words } = stripEnding(normalized.text);
+  if (words.length === 0) return [];
+
+  const suggestions = [];
+
+  for (const company of companies) {
+    const nameWords = stripEnding(company.nameNormalized).words;
+    const oldWords = company.oldNameNormalized ? stripEnding(company.oldNameNormalized).words : [];
+    const wordsInCompany = [...nameWords, ...oldWords];
+
+    let matched = 0;
+    let totalDistance = 0;
+
+    for (const queryWord of words) {
+      const tolerance = allowedEdits(queryWord.length) + 1;
+      let best = Infinity;
+      for (const word of wordsInCompany) {
+        const distance = editDistance(queryWord, word);
+        if (distance < best) best = distance;
+        if (best === 0) break;
+      }
+      if (best <= tolerance) {
+        matched++;
+        totalDistance += best;
+      }
+    }
+
+    if (matched > 0) suggestions.push({ company, matched, totalDistance });
+  }
+
+  suggestions.sort((a, b) => {
+    if (b.matched !== a.matched) return b.matched - a.matched;
+    if (a.totalDistance !== b.totalDistance) return a.totalDistance - b.totalDistance;
+    if (a.company.companyNumber < b.company.companyNumber) return -1;
+    if (a.company.companyNumber > b.company.companyNumber) return 1;
+    return 0;
+  });
+
+  return suggestions.slice(0, limit).map((entry) => entry.company);
 }

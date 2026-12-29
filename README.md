@@ -23,17 +23,24 @@ The audit adds a typo to all 600 names (fixed seed 42), plus missing-space and s
 
 ## Files
 
-- `index.html` — page shell
-- `styles.css` — styles and colour variables
-- `src/main.js` — page entry point
+- `index.html` — page markup
+- `styles.css` — section 11 design (stripes, band, double borders, cards, phone rules)
+- `src/main.js` — page wiring: controls, URL, search → filter → render
+- `src/ui.js` — result cards and empty/no-match views (`textContent` only)
+- `src/url.js` — read and write `?q=&state=&status=`
 - `src/data.js` — load, parse and validate the CSV
 - `src/normalize.js` — clean up names and numbers
-- `src/search.js` — match and rank (no page code)
+- `src/search.js` — match, rank, filter and close-name suggestions (no page code)
 - `scripts/typo-audit.js` — typo audit over all 600 names
 - `tests/` — Node test runner tests (`node --test`)
 - `data/companies.csv` — 600 company records (do not edit values)
+- `fonts/soria-font.ttf` — Soria, used for the page title; licence in `fonts/SIL Open Font License.txt`
 - `company-search-project.md` — requirements, design and milestones
+
+## Credits
+
+Title font: Soria, used under the SIL Open Font License 1.1 (see `fonts/SIL Open Font License.txt`).
 
 ## Status
 
-Milestone 2: search and ranking are built and tested. The page does not show results yet.
+Milestone 3: search page with cards, filters and shareable URL. Error state and final mobile/keyboard pass come in milestone 4.

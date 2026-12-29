@@ -1,27 +1,217 @@
 import { loadCompanies } from "./data.js";
+import { search, filterCompanies, matchesFilters, suggestClose } from "./search.js";
+import { readParams, buildQuery } from "./url.js";
+import * as ui from "./ui.js";
+
+const PAGE_SIZE = 20;
+const MAX_INPUT_LENGTH = 150;
+const EXAMPLES = [
+  "Kaveriya Trading",
+  "Harbourly Trading",
+  "blue peak",
+  "U23118KA1990PLC114796",
+  "Udayan Healthcare",
+];
+
+const form = document.getElementById("search-form");
+const queryInput = document.getElementById("query");
+const stateSelect = document.getElementById("state");
+const statusSelect = document.getElementById("status");
+const clearButton = document.getElementById("clear");
+const dataWarning = document.getElementById("data-warning");
+const summary = document.getElementById("summary");
+const examplesSection = document.getElementById("examples");
+const noMatchSection = document.getElementById("no-match");
+const resultsList = document.getElementById("results");
+const showMoreButton = document.getElementById("show-more");
+
+let companies = [];
+let currentResults = [];
+let shownCount = PAGE_SIZE;
 
 document.documentElement.dataset.appReady = "true";
 
-const status = document.getElementById("status");
-
 async function start() {
   try {
-    const { companies, problems } = await loadCompanies("data/companies.csv");
+    const loaded = await loadCompanies("data/companies.csv");
 
-    if (companies.length === 0 && problems.length > 0) {
-      status.textContent = problems[0].message;
+    if (loaded.companies.length === 0 && loaded.problems.length > 0) {
+      summary.textContent = loaded.problems[0].message;
       return;
     }
 
-    let message = `Loaded ${companies.length} companies`;
-    if (problems.length > 0) {
-      message += `. ${problems.length} row${problems.length === 1 ? "" : "s"} skipped: `;
-      message += problems.map((problem) => `line ${problem.line}: ${problem.message}`).join("; ");
+    companies = loaded.companies;
+    buildSelects();
+
+    if (loaded.problems.length > 0) {
+      dataWarning.textContent = `${loaded.problems.length} row${loaded.problems.length === 1 ? "" : "s"} skipped: ${loaded.problems
+        .map((problem) => `line ${problem.line}: ${problem.message}`)
+        .join("; ")}`;
+      dataWarning.hidden = false;
     }
-    status.textContent = message;
+
+    const params = readParams(window.location.search);
+    queryInput.value = params.q.slice(0, MAX_INPUT_LENGTH);
+    setSelectValue(stateSelect, params.state);
+    setSelectValue(statusSelect, params.status);
+
+    run();
   } catch (error) {
-    status.textContent = error.message;
+    summary.textContent = error.message;
   }
 }
+
+function buildSelects() {
+  fillSelect(stateSelect, [...new Set(companies.map((company) => company.state))].sort(), "All states");
+  fillSelect(statusSelect, [...new Set(companies.map((company) => company.status))].sort(), "All statuses");
+}
+
+function fillSelect(select, values, allLabel) {
+  const options = [];
+  const all = document.createElement("option");
+  all.value = "";
+  all.textContent = allLabel;
+  options.push(all);
+
+  for (const value of values) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = value;
+    options.push(option);
+  }
+
+  select.replaceChildren(...options);
+}
+
+function setSelectValue(select, value) {
+  const exists = [...select.options].some((option) => option.value === value);
+  select.value = exists ? value : "";
+}
+
+function clearFilters() {
+  stateSelect.value = "";
+  statusSelect.value = "";
+  run();
+}
+
+function appendClearFilters() {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "link-button";
+  button.textContent = "Clear filters";
+  button.addEventListener("click", clearFilters);
+  summary.append(button);
+}
+
+function showExamples() {
+  examplesSection.hidden = false;
+  ui.renderExamples(examplesSection, EXAMPLES, (text) => {
+    queryInput.value = text;
+    run();
+  });
+}
+
+function renderList() {
+  ui.renderCards(resultsList, currentResults.slice(0, shownCount));
+
+  const remaining = currentResults.length - shownCount;
+  showMoreButton.hidden = remaining <= 0;
+  showMoreButton.textContent = `Show more (${remaining} left)`;
+}
+
+function run() {
+  const query = queryInput.value.slice(0, MAX_INPUT_LENGTH).trim();
+  const state = stateSelect.value;
+  const status = statusSelect.value;
+  const filters = { state, status };
+  const filtersActive = Boolean(state || status);
+
+  history.replaceState(null, "", `${location.pathname}${buildQuery({ q: query, state, status })}`);
+
+  shownCount = PAGE_SIZE;
+  summary.replaceChildren();
+  noMatchSection.hidden = true;
+  examplesSection.hidden = true;
+
+  if (query === "") {
+    if (!filtersActive) {
+      currentResults = [];
+      renderList();
+      showExamples();
+      return;
+    }
+
+    const filtered = filterCompanies(companies, filters);
+    currentResults = filtered.map((company) => ({ company, score: null, matched: null }));
+
+    if (currentResults.length === 0) {
+      summary.textContent = "No companies match these filters. ";
+      appendClearFilters();
+    } else {
+      summary.textContent = `${currentResults.length} ${currentResults.length === 1 ? "company" : "companies"}`;
+    }
+
+    renderList();
+    return;
+  }
+
+  const allMatches = search(companies, query);
+  const shown = allMatches.filter((result) => matchesFilters(result.company, filters));
+
+  if (allMatches.length === 0) {
+    summary.textContent = `No companies match “${query}”.`;
+    currentResults = [];
+    renderList();
+    ui.renderNoMatch(noMatchSection, {
+      query,
+      closeNames: suggestClose(companies, query),
+      onPick: (text) => {
+        queryInput.value = text.slice(0, MAX_INPUT_LENGTH);
+        run();
+      },
+      filtersActive,
+      onClearFilters: clearFilters,
+    });
+    noMatchSection.hidden = false;
+    return;
+  }
+
+  if (shown.length === 0) {
+    summary.textContent = `${allMatches.length} ${allMatches.length === 1 ? "match" : "matches"} without filters, all hidden by the current filters. `;
+    appendClearFilters();
+    currentResults = [];
+    renderList();
+    return;
+  }
+
+  currentResults = shown;
+  summary.textContent = `${shown.length} ${shown.length === 1 ? "match" : "matches"} for “${query}”`;
+  if (shown.length < allMatches.length) {
+    summary.append(` — ${allMatches.length} without filters. `);
+    appendClearFilters();
+  }
+  renderList();
+}
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  run();
+});
+
+queryInput.addEventListener("input", run);
+stateSelect.addEventListener("change", run);
+statusSelect.addEventListener("change", run);
+
+clearButton.addEventListener("click", () => {
+  queryInput.value = "";
+  stateSelect.value = "";
+  statusSelect.value = "";
+  run();
+});
+
+showMoreButton.addEventListener("click", () => {
+  shownCount += PAGE_SIZE;
+  renderList();
+});
 
 start();

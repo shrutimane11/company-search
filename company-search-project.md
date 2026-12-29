@@ -1,7 +1,7 @@
 # Company Search: Project Document
 
 **Deadline:** Friday, 1 January 2027, 11:59 pm IST
-**Status:** Plan approved. Milestone 0 skeleton built locally. Not yet deployed. No search features built yet.
+**Status:** Milestones 0–3 pushed; milestone 4 done locally. Not yet deployed.
 
 ## 1. The assignment
 

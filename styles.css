@@ -161,7 +161,8 @@ button:focus-visible {
   min-width: 0;
 }
 
-.clear-button {
+.clear-button,
+.retry-button {
   min-height: 44px;
   padding: 0.5rem 1.1rem;
   font-size: 0.9375rem;
@@ -172,8 +173,13 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.clear-button:hover {
+.clear-button:hover,
+.retry-button:hover {
   background: var(--lemon-cream);
+}
+
+.retry-button {
+  margin-top: 0.5rem;
 }
 
 .data-warning {
@@ -182,11 +188,38 @@ button:focus-visible {
   background: var(--warm-linen);
   border: 1px solid var(--golden-honey);
   font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
 .summary {
   margin: 0 0 0.85rem;
   font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.load-error {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--warm-linen);
+  border: 1px solid var(--golden-honey);
+}
+
+.load-error h2 {
+  margin: 0 0 0.25rem;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.load-error p {
+  margin: 0.25rem 0;
+  overflow-wrap: anywhere;
+}
+
+.load-error-detail {
+  font-size: 0.875rem;
 }
 
 .summary:empty {
@@ -195,7 +228,7 @@ button:focus-visible {
 
 .link-button {
   margin-left: 0.15rem;
-  padding: 0;
+  padding: 0.2rem 0.15rem;
   border: 0;
   background: none;
   font: inherit;

@@ -18,6 +18,7 @@ const queryInput = document.getElementById("query");
 const stateSelect = document.getElementById("state");
 const statusSelect = document.getElementById("status");
 const clearButton = document.getElementById("clear");
+const loadErrorSection = document.getElementById("load-error");
 const dataWarning = document.getElementById("data-warning");
 const summary = document.getElementById("summary");
 const examplesSection = document.getElementById("examples");
@@ -26,38 +27,59 @@ const resultsList = document.getElementById("results");
 const showMoreButton = document.getElementById("show-more");
 
 let companies = [];
+let loaded = false;
+let initialised = false;
 let currentResults = [];
 let shownCount = PAGE_SIZE;
 
 document.documentElement.dataset.appReady = "true";
 
-async function start() {
-  try {
-    const loaded = await loadCompanies("data/companies.csv");
+async function start({ focusAfterRetry = false } = {}) {
+  loadErrorSection.hidden = true;
+  summary.textContent = "Loading companies…";
 
-    if (loaded.companies.length === 0 && loaded.problems.length > 0) {
-      summary.textContent = loaded.problems[0].message;
-      return;
+  try {
+    const result = await loadCompanies("data/companies.csv");
+
+    if (result.companies.length === 0 && result.problems.length > 0) {
+      throw new Error(result.problems[0].message);
     }
 
-    companies = loaded.companies;
+    companies = result.companies;
+    loaded = true;
     buildSelects();
 
-    if (loaded.problems.length > 0) {
-      dataWarning.textContent = `${loaded.problems.length} row${loaded.problems.length === 1 ? "" : "s"} skipped: ${loaded.problems
+    if (result.problems.length > 0) {
+      dataWarning.textContent = `${result.problems.length} row${result.problems.length === 1 ? "" : "s"} skipped: ${result.problems
         .map((problem) => `line ${problem.line}: ${problem.message}`)
         .join("; ")}`;
       dataWarning.hidden = false;
     }
 
-    const params = readParams(window.location.search);
-    queryInput.value = params.q.slice(0, MAX_INPUT_LENGTH);
-    setSelectValue(stateSelect, params.state);
-    setSelectValue(statusSelect, params.status);
+    if (!initialised) {
+      initialised = true;
+      const params = readParams(window.location.search);
+      queryInput.value = params.q.slice(0, MAX_INPUT_LENGTH);
+      setSelectValue(stateSelect, params.state);
+      setSelectValue(statusSelect, params.status);
+    }
 
+    summary.textContent = "";
     run();
+
+    if (focusAfterRetry) queryInput.focus();
   } catch (error) {
-    summary.textContent = error.message;
+    loaded = false;
+    summary.textContent = "";
+    examplesSection.hidden = true;
+    noMatchSection.hidden = true;
+    currentResults = [];
+    renderList();
+    ui.renderLoadError(loadErrorSection, {
+      message: error.message,
+      onRetry: () => start({ focusAfterRetry: true }),
+    });
+    if (focusAfterRetry) loadErrorSection.querySelector(".retry-button").focus();
   }
 }
 
@@ -92,6 +114,7 @@ function clearFilters() {
   stateSelect.value = "";
   statusSelect.value = "";
   run();
+  stateSelect.focus();
 }
 
 function appendClearFilters() {
@@ -107,6 +130,7 @@ function showExamples() {
   examplesSection.hidden = false;
   ui.renderExamples(examplesSection, EXAMPLES, (text) => {
     queryInput.value = text;
+    queryInput.focus();
     run();
   });
 }
@@ -120,6 +144,8 @@ function renderList() {
 }
 
 function run() {
+  if (!loaded) return;
+
   const query = queryInput.value.slice(0, MAX_INPUT_LENGTH).trim();
   const state = stateSelect.value;
   const status = statusSelect.value;
@@ -167,6 +193,7 @@ function run() {
       closeNames: suggestClose(companies, query),
       onPick: (text) => {
         queryInput.value = text.slice(0, MAX_INPUT_LENGTH);
+        queryInput.focus();
         run();
       },
       filtersActive,

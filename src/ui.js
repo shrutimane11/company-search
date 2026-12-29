@@ -104,6 +104,26 @@ export function renderExamples(container, examples, onPick) {
   container.replaceChildren(intro, row);
 }
 
+export function renderLoadError(container, { message, onRetry }) {
+  const heading = document.createElement("h2");
+  heading.textContent = "Couldn't load the company list";
+
+  const hint = document.createElement("p");
+  hint.textContent = "Check your connection, then try again.";
+
+  const detail = document.createElement("p");
+  detail.className = "load-error-detail";
+  detail.textContent = message;
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "retry-button";
+  button.textContent = "Try again";
+  button.addEventListener("click", onRetry);
+
+  container.replaceChildren(heading, hint, detail, button);
+}
+
 export function renderNoMatch(container, { query, closeNames, onPick, filtersActive, onClearFilters }) {
   const heading = document.createElement("h2");
   heading.textContent = `No companies match “${query}”`;

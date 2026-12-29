@@ -17,6 +17,7 @@ const TIERS = {
 const EXTRA_WORD_PENALTY = 5;
 const TYPO_PENALTY = 15;
 const ENDING_BONUS = 20;
+const MISSPELT_ENDING_BONUS = 10;
 
 export function editDistance(a, b) {
   const rows = a.length + 1;
@@ -180,8 +181,12 @@ function scoreName(query, normalizedName, field, isOld) {
   score -= extraWords * EXTRA_WORD_PENALTY;
   score -= match.edits * TYPO_PENALTY;
 
-  if (query.ending && query.ending.exact && nameEnding && nameEnding.exact && query.ending.type === nameEnding.type) {
-    score += ENDING_BONUS;
+  if (query.ending && nameEnding && query.ending.type === nameEnding.type) {
+    if (query.ending.exact && nameEnding.exact) {
+      score += ENDING_BONUS;
+    } else if (!query.ending.exact) {
+      score += MISSPELT_ENDING_BONUS;
+    }
   }
 
   const kind = match.kind === "fuzzy" || match.edits > 0 ? "close" : "exact";

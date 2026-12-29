@@ -144,6 +144,23 @@ test("a typo inside the ending word still leaves the ending ignored", () => {
   assert.equal(results[0].company.name, "Tarangini Agro India Private Limited");
 });
 
+test("a misspelt ending ranks the company with the same ending style higher", () => {
+  const limited = search(companies, "Udayan Healthcare Liited");
+  assert.equal(limited[0].company.companyNumber, "U36867UP2001PLC136990");
+  assert.equal(limited[0].company.name, "Udayan Healthcare Limited");
+  assert.equal(limited[0].score, 910);
+  assert.equal(limited[1].company.name, "Udayan Healthcare Limited");
+  assert.equal(limited[2].company.name, "Udayan Healthcare Private Limited");
+  assert.equal(limited[2].score, 900);
+
+  const privateLimited = search(companies, "Udayan Healthcare Prvate Limited");
+  assert.equal(privateLimited[0].company.companyNumber, "U31713TG2013PTC153841");
+  assert.equal(privateLimited[0].company.name, "Udayan Healthcare Private Limited");
+  assert.equal(privateLimited[0].score, 910);
+  assert.equal(privateLimited[2].company.name, "Udayan Healthcare Limited");
+  assert.equal(privateLimited[2].score, 900);
+});
+
 test("missing-space query with brackets still finds the company", () => {
   const results = search(companies, "GirnarInfra(India)Limited");
   assert.equal(results[0].company.companyNumber, "U75355DL2019PLC103562");

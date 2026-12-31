@@ -69,7 +69,7 @@ These are computer-made mistakes, not real users' searches, so treat the result 
 
 ## How I used AI
 
-I used AI to plan, write and review this project. The full conversations are in [`ai-chats/`](ai-chats/).
+I used AI to plan, write and review this project. [`ai-chats/`](ai-chats/) contains the full "Company Search Page" chat that built the project ([`company-search-page.md`](ai-chats/company-search-page.md)), with my email address redacted. Not included: the later cleanup chat that removed the demo label, cleaned up `ai-chats/` and redacted my email, and the other AI chat that helped draft some prompts.
 
 - An early project document said a starter page existed. Checking the folder showed it did not.
 - The typo script showed that a misspelt ending could put the wrong twin first. A small ranking bonus fixed it.

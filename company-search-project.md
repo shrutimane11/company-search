@@ -46,7 +46,7 @@ Columns: `company_number, name, old_name, state, incorporated, status, paid_up_c
 - "Company number" is the 21-character number in the data
 - One state and one status filter at a time
 - No separate detail page
-- No FileSure logo; the page is labelled as a demo with made-up data
+- No FileSure logo; the data is made up
 
 ## 4. Technology
 
